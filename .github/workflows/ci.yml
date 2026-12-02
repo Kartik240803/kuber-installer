@@ -21,7 +21,7 @@ jobs:
         shell: pwsh
         run: |
           Install-Module PSScriptAnalyzer -Force -Scope CurrentUser
-          $r = Invoke-ScriptAnalyzer -Path install.ps1,kuber.ps1 -Severity Error,Warning -ExcludeRule PSAvoidUsingWriteHost,PSAvoidUsingConvertToSecureStringWithPlainText,PSUseShouldProcessForStateChangingFunctions,PSUseApprovedVerbs,PSAvoidGlobalVars
+          $r = 'install.ps1','kuber.ps1' | ForEach-Object { Invoke-ScriptAnalyzer -Path $_ -Severity Error,Warning -ExcludeRule PSAvoidUsingWriteHost,PSAvoidUsingConvertToSecureStringWithPlainText,PSUseShouldProcessForStateChangingFunctions,PSUseApprovedVerbs,PSAvoidGlobalVars }
           $r | Format-Table -AutoSize
           if ($r | Where-Object Severity -eq 'Error') { exit 1 }
       - name: Parse check

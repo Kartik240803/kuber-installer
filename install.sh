@@ -72,9 +72,15 @@ if ! command -v docker >/dev/null 2>&1; then
   if [ "$OS" = Linux ]; then
     say "Docker's official installer (https://get.docker.com) can set it up; it needs root and changes this machine."
     if [ "$CHECK_ONLY" = 0 ] && yesno "Install Docker now?" n; then
-      SUDO=""; [ "$(id -u)" = 0 ] || { command -v sudo >/dev/null 2>&1 && SUDO="sudo" || die "Run as root or install sudo."; }
+      SUDO=""
+      if [ "$(id -u)" != 0 ]; then
+        command -v sudo >/dev/null 2>&1 || die "Run as root or install sudo."
+        SUDO="sudo"
+      fi
       curl -fsSL https://get.docker.com | $SUDO sh
-      [ -n "${SUDO}" ] && $SUDO usermod -aG docker "$(id -un)" 2>/dev/null && warn "Added you to the 'docker' group - log out and in again, then re-run this installer."
+      if [ -n "$SUDO" ] && $SUDO usermod -aG docker "$(id -un)" 2>/dev/null; then
+        warn "Added you to the 'docker' group - log out and in again, then re-run this installer."
+      fi
     else
       die "Install Docker (https://docs.docker.com/engine/install/) and run this installer again."
     fi
