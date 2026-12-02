@@ -19,7 +19,7 @@ It (1) validates your settings, (2) takes a database backup and checks that it c
 ./kuber.sh rollback
 ```
 
-Goes back to the version that ran before the last upgrade. Releases only *add* to the database, so the older version keeps working with it.
+Goes back to the version that ran before the last upgrade. Releases only *add* to the database, so the older version keeps working with it and your data is kept. The upgrade records which database revision the old version expects (`data/.previous_revision`) and rollback restores it - without that, an older version refuses to start on a newer database. Rolling back needs the `kuber.sh` / `kuber.ps1` from this release or later: re-run the installer once to refresh them.
 
 ## Backups
 

@@ -77,6 +77,11 @@ function Invoke-Upgrade {
   if ($current -and $current -ne $version) {
     New-Item -ItemType Directory -Force -Path data | Out-Null
     [IO.File]::WriteAllText((Join-Path $PSScriptRoot 'data\.previous_version'), $current)
+    # The database revision the old version expects; restored on rollback.
+    $rev = (& docker compose exec -T postgres psql -U kuber -d kuber -tAc "select version_num from alembic_version" 2>$null) -join ''
+    $rev = $rev.Trim()
+    if ($LASTEXITCODE -eq 0 -and $rev -match '^[0-9a-f]+$') { [IO.File]::WriteAllText((Join-Path $PSScriptRoot 'data\.previous_revision'), $rev) }
+    else { Remove-Item (Join-Path $PSScriptRoot 'data\.previous_revision') -ErrorAction SilentlyContinue }
   }
   Set-EnvValue 'KUBER_VERSION' $version
   docker compose up -d --wait backend backup
@@ -98,7 +103,15 @@ switch ($Command) {
     $f = Join-Path $PSScriptRoot 'data\.previous_version'
     if (-not (Test-Path $f)) { Die 'no previous version recorded' }
     $prev = (Get-Content $f -Raw).Trim()
-    Write-Host "Rolling back to $prev. The database is left as it is: releases only add to it."
+    Write-Host "Rolling back to $prev. Your data is kept: releases only add to the database."
+    $revFile = Join-Path $PSScriptRoot 'data\.previous_revision'
+    if (Test-Path $revFile) {
+      $rev = (Get-Content $revFile -Raw).Trim()
+      if ($rev -notmatch '^[0-9a-f]+$') { Die 'recorded database revision is not valid' }
+      docker compose up -d --wait postgres
+      docker compose exec -T postgres psql -U kuber -d kuber -v ON_ERROR_STOP=1 -c "update alembic_version set version_num='$rev'" | Out-Null
+      if ($LASTEXITCODE -ne 0) { Die 'could not reset the database revision - nothing was changed' }
+    }
     Set-EnvValue 'KUBER_VERSION' $prev
     docker compose up -d --wait backend backup
     Write-Host "Now running $prev"
