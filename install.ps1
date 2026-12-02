@@ -20,6 +20,12 @@ $Registry = if ($env:KUBER_REGISTRY) { $env:KUBER_REGISTRY } else { 'ghcr.io' }
 $LicenseUrl = if ($env:KUBER_LICENSE_SERVER_URL) { $env:KUBER_LICENSE_SERVER_URL } else { 'https://license.tecverse.tech' }
 $GatewayUrl = if ($env:KUBER_GATEWAY_URL) { $env:KUBER_GATEWAY_URL } else { 'https://connect.tecverse.tech' }
 
+# Windows PowerShell 5.1 turns any stderr output from a native command into a
+# terminating error under 'Stop', even when redirected. Run native probes here.
+function Test-Native([scriptblock]$Block) {
+  $old = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+  try { & $Block *> $null; return ($LASTEXITCODE -eq 0) } catch { return $false } finally { $ErrorActionPreference = $old }
+}
 function Ok($m)   { Write-Host "[ok] $m" -ForegroundColor Green }
 function Warn($m) { Write-Host "[!] $m" -ForegroundColor Yellow }
 function Die($m)  { Write-Host "[x] $m" -ForegroundColor Red; exit 1 }
@@ -57,11 +63,9 @@ if (-not (Get-Command docker -ErrorAction SilentlyContinue)) {
   Die 'Install Docker Desktop (https://www.docker.com/products/docker-desktop/), start it, then run this installer again.'
 }
 Ok ("Docker found: " + (docker --version))
-docker info *> $null
-if ($LASTEXITCODE -ne 0) { Die 'Docker is installed but not running. Start Docker Desktop, wait until it says it is running, then try again.' }
+if (-not (Test-Native { docker info })) { Die 'Docker is installed but not running. Start Docker Desktop, wait until it says it is running, then try again.' }
 Ok 'Docker is running'
-docker compose version *> $null
-if ($LASTEXITCODE -ne 0) { Die "Docker Compose v2 is missing. Update Docker Desktop (it includes 'docker compose')." }
+if (-not (Test-Native { docker compose version })) { Die "Docker Compose v2 is missing. Update Docker Desktop (it includes 'docker compose')." }
 $cv = (docker compose version --short).TrimStart('v')
 $cvParts = $cv.Split('.')
 if ([int]$cvParts[0] -lt 2 -or ([int]$cvParts[0] -eq 2 -and [int]$cvParts[1] -lt 17)) { Die "Docker Compose $cv is too old; 2.17 or newer is needed. Update Docker Desktop." }
@@ -146,15 +150,14 @@ SMTP_FROM_EMAIL='$($smtp.From)'
 "@
 $envPath = Join-Path $Dir '.env'
 [IO.File]::WriteAllText($envPath, ($envText -replace "`r`n", "`n"), (New-Object Text.UTF8Encoding($false)))
-try { icacls $envPath /inheritance:r /grant:r "$($env:USERNAME):(R,W)" *> $null } catch { }
+[void](Test-Native { icacls $envPath /inheritance:r /grant:r "$($env:USERNAME):(R,W)" })
 Ok "Settings written to $envPath (random secrets generated)"
 
-$regToken | docker login $Registry -u $regUser --password-stdin *> $null
-if ($LASTEXITCODE -ne 0) { Die 'Registry sign-in failed. Check the user name and token with Tecverse.' }
+if (-not (Test-Native { $regToken | docker login $Registry -u $regUser --password-stdin })) { Die 'Registry sign-in failed. Check the user name and token with Tecverse.' }
 Ok "Signed in to $Registry"
 
 Set-Location -LiteralPath $Dir
-& (Join-Path $Dir 'kuber.ps1') upgrade $Version
+& powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $Dir 'kuber.ps1') upgrade $Version
 if ($LASTEXITCODE -ne 0) { Die 'The install did not complete; see the messages above.' }
 
 Write-Host ''; Ok "Kuber $Version is running"; Write-Host ''

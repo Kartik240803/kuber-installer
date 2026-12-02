@@ -12,7 +12,9 @@ param(
   [Parameter(Position = 1)][string]$Arg,
   [switch]$Check
 )
-$ErrorActionPreference = 'Stop'
+# 'Continue': Windows PowerShell 5.1 treats native stderr as a terminating error under 'Stop'.
+# Every docker call below checks $LASTEXITCODE itself.
+$ErrorActionPreference = 'Continue'
 Set-Location -LiteralPath $PSScriptRoot
 
 function Die($m) { Write-Host "ERROR: $m" -ForegroundColor Red; exit 1 }

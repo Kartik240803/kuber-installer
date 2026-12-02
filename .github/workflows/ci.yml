@@ -30,4 +30,7 @@ jobs:
           foreach ($f in 'install.ps1','kuber.ps1') { $e=$null; [void][Management.Automation.Language.Parser]::ParseFile($f,[ref]$null,[ref]$e); if ($e) { $e; exit 1 } }
       - name: install.ps1 -Check on a runner without Docker running
         shell: pwsh
-        run: ./install.ps1 -Check -Yes -Dir "$env:RUNNER_TEMP\k" -Port 18010 -Version 1.0.0 ; exit 0
+        run: |
+          $out = (powershell -NoProfile -File ./install.ps1 -Check -Yes -Dir "$env:RUNNER_TEMP\k" -Port 18010 -Version 1.0.0 2>&1 | Out-String)
+          $out
+          if ($out -match 'NativeCommandError|failed to connect to the docker API') { Write-Error 'raw docker error leaked'; exit 1 }
