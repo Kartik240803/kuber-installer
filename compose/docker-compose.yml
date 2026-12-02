@@ -29,29 +29,16 @@ services:
     environment:
       DATABASE_URL: postgresql+psycopg://kuber:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@postgres:5432/kuber
       DATA_DIR: /app/backend/data
-      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
+      # Optional: when blank, Kuber generates one on first start and keeps it
+      # in data/identity. Installs from 1.0.0 keep the value already in .env.
+      JWT_SECRET: ${JWT_SECRET:-}
       SECRETS_ENCRYPTION_KEY: ${SECRETS_ENCRYPTION_KEY:?set SECRETS_ENCRYPTION_KEY in .env}
-      SMTP_HOST: ${SMTP_HOST:-}
-      SMTP_PORT: ${SMTP_PORT:-587}
-      SMTP_USER: ${SMTP_USER:-}
-      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
-      SMTP_FROM_EMAIL: ${SMTP_FROM_EMAIL:-}
-      GSP_PROVIDER: ${GSP_PROVIDER:-whitebooks}
-      GSP_ENVIRONMENT: ${GSP_ENVIRONMENT:-sandbox}
-      GSP_CLIENT_ID: ${GSP_CLIENT_ID:-}
-      GSP_CLIENT_SECRET: ${GSP_CLIENT_SECRET:-}
-      GSP_EMAIL: ${GSP_EMAIL:-}
-      GOOGLE_OAUTH_CLIENT_ID: ${GOOGLE_OAUTH_CLIENT_ID:-}
-      GOOGLE_OAUTH_CLIENT_SECRET: ${GOOGLE_OAUTH_CLIENT_SECRET:-}
       # Require a signed key on customer installs. The operator-only local
       # override sets false; a source-code holder can still modify this.
       LICENSE_REQUIRED: "true"
+      # Built into the image; only set these in .env to point at a test server.
       LICENSE_SERVER_URL: ${LICENSE_SERVER_URL:-}
-      # AI through the Kuber Gateway (no AI keys on this machine).
-      AI_VIA_GATEWAY: ${AI_VIA_GATEWAY:-false}
       GATEWAY_URL: ${GATEWAY_URL:-}
-      GST_APIS_VIA_GATEWAY: ${GST_APIS_VIA_GATEWAY:-false}
-      GSTIN_AUTO_LOOKUP: ${GSTIN_AUTO_LOOKUP:-true}
     volumes:
       - ./data/uploads:/app/backend/data/uploads
       # This install's private signing key for the licence server/gateway.

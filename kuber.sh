@@ -24,12 +24,11 @@ env_set() {
 }
 
 check_env() {
-  for key in POSTGRES_PASSWORD JWT_SECRET SECRETS_ENCRYPTION_KEY LICENSE_SERVER_URL; do
+  for key in POSTGRES_PASSWORD SECRETS_ENCRYPTION_KEY; do
     value="$(env_get "$key")"
     [ -n "$value" ] || die "$key is empty in .env"
     case "$value" in replace-with-*) die "$key still has its placeholder value in .env" ;; esac
   done
-  case "$(env_get LICENSE_SERVER_URL)" in https://*) ;; *) die "LICENSE_SERVER_URL must start with https://" ;; esac
 }
 
 backup_db() { # $1 = label; prints the path

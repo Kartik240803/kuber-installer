@@ -14,7 +14,7 @@ You need from Tecverse: a **registry user name + access token** (to download the
 ## What the installer does
 
 1. Checks the OS, CPU, **Docker**, that Docker is **running**, and **Docker Compose v2** (offers to install Docker when it is missing).
-2. Asks: install folder, port, who may open Kuber (this computer or your network), version, registry credentials, optional email settings.
+2. Asks: install folder, port, who may open Kuber (this computer or your network), version, registry credentials. Email and other options are set later inside Kuber (Settings).
 3. Writes `.env` with **freshly generated random secrets** (never reused, never sent anywhere), `docker-compose.yml`, and the `kuber` control script.
 4. Signs in to the registry, takes a database backup, pulls the image, starts Kuber and waits until it is healthy.
 

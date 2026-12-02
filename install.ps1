@@ -17,8 +17,6 @@ param(
 $ErrorActionPreference = 'Stop'
 $Base = if ($env:KUBER_INSTALLER_BASE) { $env:KUBER_INSTALLER_BASE } else { 'https://raw.githubusercontent.com/Kartik240803/kuber-installer/main' }
 $Registry = if ($env:KUBER_REGISTRY) { $env:KUBER_REGISTRY } else { 'ghcr.io' }
-$LicenseUrl = if ($env:KUBER_LICENSE_SERVER_URL) { $env:KUBER_LICENSE_SERVER_URL } else { 'https://license.tecverse.tech' }
-$GatewayUrl = if ($env:KUBER_GATEWAY_URL) { $env:KUBER_GATEWAY_URL } else { 'https://connect.tecverse.tech' }
 
 # Windows PowerShell 5.1 turns any stderr output from a native command into a
 # terminating error under 'Stop', even when redirected. Run native probes here.
@@ -101,18 +99,11 @@ if (-not $Check) {
   if (-not $regToken) { $regToken = AskSecret 'Registry access token (hidden)' 'KUBER_REGISTRY_TOKEN' }
   if (-not $regToken) { Die 'A registry token is needed.' }
 }
-$smtp = @{ Host = ''; Port = '587'; User = ''; Password = ''; From = '' }
-if (-not $Check -and -not $Yes -and (YesNo 'Set up outgoing email now (password resets, reminders)? You can do it later.' 'n')) {
-  $smtp.Host = Ask 'SMTP host' ''; $smtp.Port = Ask 'SMTP port' '587'; $smtp.User = Ask 'SMTP user' ''
-  $smtp.Password = AskSecret 'SMTP password (hidden)' 'SMTP_PASSWORD'; $smtp.From = Ask 'Send mail from' $smtp.User
-  if (($smtp.Values -join '') -match "'") { Die "Single quotes aren't supported in these values; set them in .env afterwards." }
-}
 if ($Check) { Ok 'All checks passed. Nothing was installed (-Check).'; exit 0 }
 
 Write-Host ''; Write-Host 'Summary' -ForegroundColor Cyan
 Write-Host "  Folder:   $Dir"; Write-Host "  Version:  $Version"
 Write-Host ("  Address:  http://localhost:$Port  (" + $(if ($bind -eq '0.0.0.0') { 'open to your network' } else { 'this computer only' }) + ')')
-Write-Host ("  Email:    " + $(if ($smtp.Host) { $smtp.Host } else { 'not set up' }))
 if (-not (YesNo 'Install now?' 'y')) { Die 'Cancelled.' }
 
 # ---- install ---------------------------------------------------------------
@@ -128,25 +119,14 @@ Get-InstallerFile 'kuber.ps1' (Join-Path $Dir 'kuber.ps1')
 $envText = @"
 # Kuber settings - written by the installer. Keep a copy off this machine:
 # SECRETS_ENCRYPTION_KEY can't be recovered if lost.
+# Everything else (gateway address, email, session length, ...) is set inside
+# Kuber under Settings.
 KUBER_VERSION=$Version
 KUBER_BIND=$bind
 KUBER_PORT=$Port
 
 POSTGRES_PASSWORD=$(New-Secret)
-JWT_SECRET=$(New-Secret)
 SECRETS_ENCRYPTION_KEY=$(New-Secret)
-
-LICENSE_SERVER_URL=$LicenseUrl
-AI_VIA_GATEWAY=true
-GATEWAY_URL=$GatewayUrl
-GST_APIS_VIA_GATEWAY=true
-GSTIN_AUTO_LOOKUP=true
-
-SMTP_HOST='$($smtp.Host)'
-SMTP_PORT='$($smtp.Port)'
-SMTP_USER='$($smtp.User)'
-SMTP_PASSWORD='$($smtp.Password)'
-SMTP_FROM_EMAIL='$($smtp.From)'
 "@
 $envPath = Join-Path $Dir '.env'
 [IO.File]::WriteAllText($envPath, ($envText -replace "`r`n", "`n"), (New-Object Text.UTF8Encoding($false)))

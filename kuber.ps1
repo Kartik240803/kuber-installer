@@ -32,12 +32,11 @@ function Set-EnvValue($key, $value) {
   [IO.File]::WriteAllText((Join-Path $PSScriptRoot '.env'), (($lines -join "`n") + "`n"), (New-Object Text.UTF8Encoding($false)))
 }
 function Test-EnvFile {
-  foreach ($k in 'POSTGRES_PASSWORD', 'JWT_SECRET', 'SECRETS_ENCRYPTION_KEY', 'LICENSE_SERVER_URL') {
+  foreach ($k in 'POSTGRES_PASSWORD', 'SECRETS_ENCRYPTION_KEY') {
     $v = Get-EnvValue $k
     if (-not $v) { Die "$k is empty in .env" }
     if ($v -like 'replace-with-*') { Die "$k still has its placeholder value in .env" }
   }
-  if (-not (Get-EnvValue 'LICENSE_SERVER_URL').StartsWith('https://')) { Die 'LICENSE_SERVER_URL must start with https://' }
 }
 function Invoke-Compose { & docker compose @args; return $LASTEXITCODE }
 

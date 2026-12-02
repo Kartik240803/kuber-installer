@@ -28,7 +28,8 @@ Goes back to the version that ran before the last upgrade. Releases only *add* t
 | Before every upgrade, and `./kuber.sh backup` | `data/backups/pre-migration/` |
 | Daily (7 daily, 4 weekly, 6 monthly kept) | `data/backups/` |
 | Invoice files | `data/uploads/` (**not** inside database dumps) |
-| Settings | `.env` |
+| Install settings (version, port, database password, encryption key) | `.env` |
+| Application settings (email, gateway address, sessions) | the database (inside Settings) |
 
 Copy `data/backups/`, `data/uploads/` and `.env` **off this machine** regularly, or use Settings → Backup to Google Drive. A backup on the same disk does not survive a disk failure. Practise a restore on a spare machine.
 
