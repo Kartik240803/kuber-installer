@@ -1,0 +1,33 @@
+name: CI
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  shell:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get install -y shellcheck
+      - run: shellcheck -s sh install.sh kuber.sh tests/smoke.sh
+      - run: sh tests/smoke.sh
+  powershell:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: PSScriptAnalyzer
+        shell: pwsh
+        run: |
+          Install-Module PSScriptAnalyzer -Force -Scope CurrentUser
+          $r = Invoke-ScriptAnalyzer -Path install.ps1,kuber.ps1 -Severity Error,Warning -ExcludeRule PSAvoidUsingWriteHost,PSAvoidUsingConvertToSecureStringWithPlainText,PSUseShouldProcessForStateChangingFunctions,PSUseApprovedVerbs,PSAvoidGlobalVars
+          $r | Format-Table -AutoSize
+          if ($r | Where-Object Severity -eq 'Error') { exit 1 }
+      - name: Parse check
+        shell: pwsh
+        run: |
+          foreach ($f in 'install.ps1','kuber.ps1') { $e=$null; [void][Management.Automation.Language.Parser]::ParseFile($f,[ref]$null,[ref]$e); if ($e) { $e; exit 1 } }
+      - name: install.ps1 -Check on a runner without Docker running
+        shell: pwsh
+        run: ./install.ps1 -Check -Yes -Dir "$env:RUNNER_TEMP\k" -Port 18010 -Version 1.0.0 ; exit 0

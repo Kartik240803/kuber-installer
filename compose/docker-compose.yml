@@ -1,0 +1,83 @@
+# Kuber customer install: pulls a released image - no source code, no build.
+# Everything customer-specific is in .env next to this file; manage it with
+# ./kuber.sh (or kuber.ps1 on Windows). Written by the installer.
+name: kuber
+
+services:
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: kuber
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: kuber
+    volumes:
+      - ./data/postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kuber -d kuber"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    # No published port: only the backend and backup containers reach it.
+
+  backend:
+    image: ghcr.io/kartik240803/kuber-gst-platform:${KUBER_VERSION:?set KUBER_VERSION in .env}
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg://kuber:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@postgres:5432/kuber
+      DATA_DIR: /app/backend/data
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
+      SECRETS_ENCRYPTION_KEY: ${SECRETS_ENCRYPTION_KEY:?set SECRETS_ENCRYPTION_KEY in .env}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM_EMAIL: ${SMTP_FROM_EMAIL:-}
+      GSP_PROVIDER: ${GSP_PROVIDER:-whitebooks}
+      GSP_ENVIRONMENT: ${GSP_ENVIRONMENT:-sandbox}
+      GSP_CLIENT_ID: ${GSP_CLIENT_ID:-}
+      GSP_CLIENT_SECRET: ${GSP_CLIENT_SECRET:-}
+      GSP_EMAIL: ${GSP_EMAIL:-}
+      GOOGLE_OAUTH_CLIENT_ID: ${GOOGLE_OAUTH_CLIENT_ID:-}
+      GOOGLE_OAUTH_CLIENT_SECRET: ${GOOGLE_OAUTH_CLIENT_SECRET:-}
+      # Require a signed key on customer installs. The operator-only local
+      # override sets false; a source-code holder can still modify this.
+      LICENSE_REQUIRED: "true"
+      LICENSE_SERVER_URL: ${LICENSE_SERVER_URL:-}
+      # AI through the Kuber Gateway (no AI keys on this machine).
+      AI_VIA_GATEWAY: ${AI_VIA_GATEWAY:-false}
+      GATEWAY_URL: ${GATEWAY_URL:-}
+      GST_APIS_VIA_GATEWAY: ${GST_APIS_VIA_GATEWAY:-false}
+      GSTIN_AUTO_LOOKUP: ${GSTIN_AUTO_LOOKUP:-true}
+    volumes:
+      - ./data/uploads:/app/backend/data/uploads
+      # This install's private signing key for the licence server/gateway.
+      # Kept apart from uploads so no backup ever copies it.
+      - ./data/identity:/app/backend/data/identity
+    # Published to localhost only - the reverse proxy in front of this
+    # machine (Apache, Caddy, nginx - whatever's already on the host) is
+    # what actually terminates TLS and faces the internet. See DEPLOYMENT.md.
+    ports:
+      - "${KUBER_BIND:-127.0.0.1}:${KUBER_PORT:-8010}:8000"
+
+
+  backup:
+    image: prodrigestivill/postgres-backup-local:16
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_USER: kuber
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: kuber
+      SCHEDULE: "@daily"
+      BACKUP_KEEP_DAYS: "7"
+      BACKUP_KEEP_WEEKS: "4"
+      BACKUP_KEEP_MONTHS: "6"
+    volumes:
+      - ./data/backups:/backups
