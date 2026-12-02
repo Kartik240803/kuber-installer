@@ -11,8 +11,6 @@ set -eu
 
 BASE="${KUBER_INSTALLER_BASE:-https://raw.githubusercontent.com/Kartik240803/kuber-installer/main}"
 REGISTRY="${KUBER_REGISTRY:-ghcr.io}"
-LICENSE_SERVER_URL_DEFAULT="https://license.tecverse.tech"
-GATEWAY_URL_DEFAULT="https://connect.tecverse.tech"
 
 CHECK_ONLY=0; ASSUME_YES=0; DIR=""; PORT=""; VERSION=""; LAN=0
 while [ $# -gt 0 ]; do
@@ -149,13 +147,6 @@ if [ "$CHECK_ONLY" = 0 ]; then
   [ -n "$REG_TOKEN" ] || die "A registry token is needed."
 fi
 
-SMTP_HOST=""; SMTP_PORT="587"; SMTP_USER=""; SMTP_PASSWORD=""; SMTP_FROM=""
-if [ "$CHECK_ONLY" = 0 ] && [ "$ASSUME_YES" = 0 ] && yesno "Set up outgoing email now (password resets, reminders)? You can do it later." n; then
-  ask "SMTP host" ""; SMTP_HOST="$REPLY"; ask "SMTP port" "587"; SMTP_PORT="$REPLY"
-  ask "SMTP user" ""; SMTP_USER="$REPLY"; ask_secret "SMTP password (hidden)" SMTP_PASSWORD; SMTP_PASSWORD="$REPLY"
-  ask "Send mail from" "$SMTP_USER"; SMTP_FROM="$REPLY"
-  case "$SMTP_PASSWORD$SMTP_USER$SMTP_HOST$SMTP_FROM" in *"'"*) die "Single quotes aren't supported in these values; set them in .env afterwards." ;; esac
-fi
 
 if [ "$CHECK_ONLY" = 1 ]; then
   ok "All checks passed. Nothing was installed (--check)."; exit 0
@@ -163,7 +154,6 @@ fi
 
 say ""; say "${B}Summary${N}"
 say "  Folder:   $DIR"; say "  Version:  $VERSION"; say "  Address:  http://localhost:$PORT  ($([ "$BIND" = 0.0.0.0 ] && echo 'open to your network' || echo 'this computer only'))"
-say "  Email:    $([ -n "$SMTP_HOST" ] && echo "$SMTP_HOST" || echo 'not set up')"
 yesno "Install now?" y || die "Cancelled."
 
 # ---- 4. install ------------------------------------------------------------
@@ -182,25 +172,14 @@ fetch kuber.sh "$DIR/kuber.sh"; chmod 755 "$DIR/kuber.sh"
 cat > "$DIR/.env" <<EOF
 # Kuber settings - written by the installer. Keep a copy off this machine:
 # SECRETS_ENCRYPTION_KEY can't be recovered if lost.
+# Everything else (gateway address, email, session length, ...) is set inside
+# Kuber under Settings.
 KUBER_VERSION=$VERSION
 KUBER_BIND=$BIND
 KUBER_PORT=$PORT
 
 POSTGRES_PASSWORD=$(secret)
-JWT_SECRET=$(secret)
 SECRETS_ENCRYPTION_KEY=$(secret)
-
-LICENSE_SERVER_URL=${KUBER_LICENSE_SERVER_URL:-$LICENSE_SERVER_URL_DEFAULT}
-AI_VIA_GATEWAY=true
-GATEWAY_URL=${KUBER_GATEWAY_URL:-$GATEWAY_URL_DEFAULT}
-GST_APIS_VIA_GATEWAY=true
-GSTIN_AUTO_LOOKUP=true
-
-SMTP_HOST='$SMTP_HOST'
-SMTP_PORT='$SMTP_PORT'
-SMTP_USER='$SMTP_USER'
-SMTP_PASSWORD='$SMTP_PASSWORD'
-SMTP_FROM_EMAIL='$SMTP_FROM'
 EOF
 chmod 600 "$DIR/.env"
 ok "Settings written to $DIR/.env (random secrets generated)"

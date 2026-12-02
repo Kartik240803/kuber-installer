@@ -26,7 +26,22 @@ Questions you will be asked (press Enter for the default):
 | Other computers on your network? | **No** (default): only this computer can open Kuber at `http://localhost:PORT`. **Yes**: reachable on your LAN over plain http - use only on a trusted network, or put HTTPS in front (section 4). |
 | Version | Defaults to the current release. |
 | Registry user name, token | From Tecverse. The token is hidden as you type. |
-| Email settings | Optional; can be added later in `.env`. |
+
+### What the installer writes (`.env`)
+
+Five lines, nothing else:
+
+```
+KUBER_VERSION=1.1.0        # which release runs
+KUBER_PORT=8010
+KUBER_BIND=127.0.0.1       # 0.0.0.0 only if you chose "other computers on my network"
+POSTGRES_PASSWORD=...      # generated
+SECRETS_ENCRYPTION_KEY=... # generated - keep a copy off this machine; it can't be recovered
+```
+
+Everything else is inside Kuber under **Settings**: email (SMTP), the Tecverse gateway address, the GSTIN
+auto-lookup switch, session length. A session-signing secret is created by Kuber itself on first start.
+Upgrading from 1.0.0 keeps your existing `.env`; extra lines in it are simply ignored.
 
 Unattended install (all values from flags/environment):
 

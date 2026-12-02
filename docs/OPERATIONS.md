@@ -19,7 +19,7 @@ It (1) validates your settings, (2) takes a database backup and checks that it c
 ./kuber.sh rollback
 ```
 
-Goes back to the version that ran before the last upgrade. Releases only *add* to the database, so the older version keeps working with it.
+Goes back to the version that ran before the last upgrade. Releases only *add* to the database, so the older version keeps working with it and your data is kept. The upgrade records which database revision the old version expects (`data/.previous_revision`) and rollback restores it - without that, an older version refuses to start on a newer database. Rolling back needs the `kuber.sh` / `kuber.ps1` from this release or later: re-run the installer once to refresh them.
 
 ## Backups
 
@@ -28,7 +28,8 @@ Goes back to the version that ran before the last upgrade. Releases only *add* t
 | Before every upgrade, and `./kuber.sh backup` | `data/backups/pre-migration/` |
 | Daily (7 daily, 4 weekly, 6 monthly kept) | `data/backups/` |
 | Invoice files | `data/uploads/` (**not** inside database dumps) |
-| Settings | `.env` |
+| Install settings (version, port, database password, encryption key) | `.env` |
+| Application settings (email, gateway address, sessions) | the database (inside Settings) |
 
 Copy `data/backups/`, `data/uploads/` and `.env` **off this machine** regularly, or use Settings → Backup to Google Drive. A backup on the same disk does not survive a disk failure. Practise a restore on a spare machine.
 
