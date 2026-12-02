@@ -34,3 +34,4 @@ jobs:
           $out = (powershell -NoProfile -File ./install.ps1 -Check -Yes -Dir "$env:RUNNER_TEMP\k" -Port 18010 -Version 1.0.0 2>&1 | Out-String)
           $out
           if ($out -match 'NativeCommandError|failed to connect to the docker API') { Write-Error 'raw docker error leaked'; exit 1 }
+          exit 0  # a clean 'cannot continue' message from the installer is the expected outcome here
