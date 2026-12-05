@@ -3,7 +3,7 @@
 ## Release flow
 
 1. Kuber releases a version (`kuber-gst-platform` tag `vX.Y.Z`; see its `docs/RELEASE-AND-DEPLOYMENT.md`). The image `ghcr.io/kartik240803/kuber-gst-platform:X.Y.Z` is built by that repo's pipeline.
-2. Put the new number in [`VERSION`](../VERSION) here and merge to `main`. New installs default to it; existing installs upgrade with `./kuber.sh upgrade X.Y.Z`.
+2. The same pipeline then writes the number into [`VERSION`](../VERSION) on `main` (final tags only, never backwards). New installs default to it; existing installs are offered it. It needs the app repo secret `INSTALLER_REPO_TOKEN` (this repo only, Contents: read and write). **If the release needs compose or `.env` changes here, merge them before tagging.** To withdraw a release, put the previous number back by hand.
 3. Tag this repo (`installer-vN`) only when the **scripts** change; they are independent of the Kuber version.
 
 `VERSION` must only ever point at a **final** release, never an `-rcN`.
